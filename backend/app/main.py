@@ -68,9 +68,39 @@ THREAT_MODEL = [
 ]
 
 
+def _worker_constraint_warning() -> str | None:
+    """F-09: every limiter and anti-poisoning cap in this codebase is
+    per-process (in-memory sliding windows). Running more than one
+    worker silently multiplies every budget by the worker count and
+    splits account lockouts across processes. Until the limiter store
+    moves to a shared backend (Redis — the interface is one method,
+    ``allow(key)``), the deployment MUST run exactly one worker.
+    WEB_CONCURRENCY is the conventional signal; when it is absent we
+    cannot introspect the worker count, so the constraint is also
+    stated in the README and both Dockerfiles."""
+    raw = os.environ.get("WEB_CONCURRENCY", "")
+    if raw and raw != "1":
+        return (
+            f"WEB_CONCURRENCY={raw}: rate limiters and lockouts are per-process "
+            "in this build — budgets multiply per worker. Run exactly ONE worker "
+            "until the limiter store is shared (see README, 'Deployment constraint')."
+        )
+    return None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    # Log only the mode as a literal: interpolating settings values here
+    # trips clear-text-logging scanners (the settings object also holds
+    # the secret key), and the hop count adds nothing operationally.
+    logger.info(
+        "rate-limit client IP source: %s",
+        "proxy-chain" if settings.trust_proxy else "socket-peer",
+    )
+    warning = _worker_constraint_warning()
+    if warning:
+        logger.warning(warning)
     yield
 
 
@@ -130,14 +160,40 @@ def root():
 # When a built frontend is present (AEGIS_STATIC_DIR or ./static next to the
 # backend), serve the SPA from the same origin so the whole platform deploys
 # as ONE free-tier web service. API routes above always take precedence.
+def _safe_static_path(static_root: Path, path: str) -> Path | None:
+    """Resolve a SPA request path strictly inside the static dir.
+
+    The ``{path}`` segment is user-controlled: without resolving and
+    containing it, ``../`` (or an absolute path) escapes the static dir
+    and FileResponse serves arbitrary files from the container
+    (CodeQL py/path-injection #6/#7). The containment check runs
+    *before* any filesystem call on the user-derived path, so no
+    tainted path reaches the filesystem unguarded: normpath collapses
+    ``..`` lexically, then a second resolve + re-check catches
+    symlinks inside the dir that point outside.
+    """
+    if not path:
+        return None
+    root = static_root.resolve()
+    candidate = Path(os.path.normpath(root / path))
+    if not candidate.is_relative_to(root):
+        return None
+    resolved = candidate.resolve()
+    if not resolved.is_relative_to(root):
+        return None
+    if resolved.is_file():
+        return resolved
+    return None
+
+
 _STATIC_DIR = Path(os.environ.get("AEGIS_STATIC_DIR", Path(__file__).resolve().parents[1] / "static"))
 if _STATIC_DIR.is_dir():
     app.mount("/assets", StaticFiles(directory=_STATIC_DIR / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa_fallback(path: str):
-        candidate = _STATIC_DIR / path
-        if path and candidate.is_file():
+        candidate = _safe_static_path(_STATIC_DIR, path)
+        if candidate is not None:
             return FileResponse(candidate)
         index = _STATIC_DIR / "index.html"
         if index.is_file():

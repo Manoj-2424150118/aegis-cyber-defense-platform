@@ -3,7 +3,7 @@
 [![CI](https://github.com/Manoj-2424150118/aegis-cyber-defense-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Manoj-2424150118/aegis-cyber-defense-platform/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Manoj-2424150118/aegis-cyber-defense-platform/actions/workflows/codeql.yml/badge.svg)](https://github.com/Manoj-2424150118/aegis-cyber-defense-platform/actions/workflows/codeql.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.162-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165.0-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
@@ -29,6 +29,10 @@ docker compose up --build      # app on http://localhost:8080 · API docs on :80
 ```
 
 Or skip the install — the [live demo](https://aegis-cyber-defense-platform.onrender.com) runs the full platform. Every option is detailed under [Setup & run](#setup--run).
+
+### Deployment constraint — exactly one worker
+
+All rate limiters, the registration budget, account lockouts and the trending anti-poisoning caps are **per-process** (in-memory sliding windows, by design for a dependency-free demo). Running the API with more than one worker or replica silently multiplies every budget by the worker count and splits lockouts across processes. **Run exactly one worker** (the shipped Dockerfiles and `render.yaml` do) until the limiter store is swapped for a shared backend — the limiter interface is a single `allow(key)` method, so a Redis store is a one-file change. Startup logs a loud warning if `WEB_CONCURRENCY` says otherwise.
 
 ## Overview
 
@@ -109,7 +113,7 @@ Explicitly out of scope: endpoint compromise of the user's own device, and detec
 
 | Layer | Technology |
 |---|---|
-| Backend | Python 3.12 · FastAPI 0.162 · Pydantic 2 · SQLAlchemy 2.0 |
+| Backend | Python 3.12 · FastAPI 0.165.0 · Pydantic 2 · SQLAlchemy 2.0 |
 | Frontend | React 19 · TypeScript · Vite 8 (served by nginx, or by FastAPI in single-service mode) |
 | Authentication | Argon2id password hashing (`argon2-cffi`) · JWT (`PyJWT`) with lockout + rate limiting |
 | Cryptography | AES-256-GCM vault encryption (`cryptography`) · Argon2id KDF · `secrets`-based password generation |
@@ -198,7 +202,7 @@ Every tool also has a `/stream` variant that returns the same result over Server
 ## Testing & quality
 
 ```bash
-cd backend && pytest -q --cov=app     # 213 tests: engines, crypto, API, lockout, headers,
+cd backend && pytest -q --cov=app     # 303 tests: engines, crypto, API, lockout, headers,
                                        # streaming parity, remediation, validation,
                                        # trackers, redirect tracer, trends, smart scan,
                                        # secret scan
@@ -226,7 +230,7 @@ The platform has also been through a dedicated hardening pass and an isolated-sa
 │   │   │   ├── message_analyzer.py  domain_checker.py  tls_inspector.py
 │   │   │   ├── redirect_tracer.py   smart_scan.py      remediation.py
 │   │   └── routers/           # auth.py · tools.py · vault_router.py
-│   ├── tests/                 # 169 pytest tests
+│   ├── tests/                 # 276 pytest tests
 │   ├── Dockerfile · requirements*.txt · .env.example
 ├── frontend/                  # React 19 + TypeScript + Vite
 │   ├── src/components/        # one component per protection tool
