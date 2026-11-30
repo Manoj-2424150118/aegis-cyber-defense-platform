@@ -26,12 +26,19 @@ from app.modules.remediation import fix_for
 
 SUSPICIOUS_TLDS = {"zip", "mov", "top", "xyz", "click", "loan", "men", "gq", "cf", "tk", "ml", "work", "party", "review", "science", "trade", "date", "faith", "accountant", "download", "racing", "win", "vip", "best", "live", "sbs", "cyou", "bond", "cfd", "quest"}
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "cutt.ly", "rebrand.ly", "shorturl.at", "rb.gy", "t.ly"}
+# Brand -> its official registrable domains. Regional domains are
+# first-class: amazon.in and google.co.in are the brands' real homes,
+# and flagging them as impersonation was a measured false positive
+# (see the phase-11 calibration corpus in tests/golden_corpus.json).
 BRANDS = {
-    "paypal": "paypal.com", "apple": "apple.com", "microsoft": "microsoft.com",
-    "google": "google.com", "amazon": "amazon.com", "netflix": "netflix.com",
-    "facebook": "facebook.com", "instagram": "instagram.com", "whatsapp": "whatsapp.com",
-    "sbi": "sbi.co.in", "hdfc": "hdfcbank.com", "icici": "icicibank.com",
-    "paytm": "paytm.com", "phonepe": "phonepe.com", "upi": "npci.org.in",
+    "paypal": ("paypal.com",), "apple": ("apple.com",), "microsoft": ("microsoft.com",),
+    "google": ("google.com", "google.co.in", "google.co.uk", "google.de", "google.ca", "google.com.au"),
+    "amazon": ("amazon.com", "amazon.in", "amazon.co.uk", "amazon.de", "amazon.ca", "amazon.com.au", "amazon.co.jp"),
+    "netflix": ("netflix.com",),
+    "facebook": ("facebook.com", "fb.com"), "instagram": ("instagram.com",),
+    "whatsapp": ("whatsapp.com", "wa.me"),
+    "sbi": ("sbi.co.in",), "hdfc": ("hdfcbank.com",), "icici": ("icicibank.com",),
+    "paytm": ("paytm.com",), "phonepe": ("phonepe.com",), "upi": ("npci.org.in",),
 }
 # Query parameters whose only job is to track the clicker across sites.
 # They carry no content, so the report names them and offers a cleaned
@@ -69,10 +76,39 @@ _INVISIBLE = dict.fromkeys(
     [ord(c) for c in "\u200b\u200c\u200d\ufeff\u202a\u202b\u202c\u202d\u202e\u2060\u00ad"], None)
 
 
+# Characters browsers silently delete from URLs before parsing —
+# including inside the scheme, which is how "java\tscript:" slips past
+# filters that look for the literal word while the browser still runs it.
+_BROWSER_STRIPPED = dict.fromkeys([0x09, 0x0A, 0x0D], None)
+
+
 def _normalize(text: str) -> str:
     """NFKC + strip invisible characters, so analysis sees the URL the
     browser will navigate to — not the disguised one a filter saw."""
-    return unicodedata.normalize("NFKC", text.translate(_INVISIBLE))
+    return unicodedata.normalize("NFKC", text.translate(_INVISIBLE).translate(_BROWSER_STRIPPED))
+
+
+# Latin look-alikes from other scripts (Cyrillic / Greek / Armenian /
+# Cherokee). A label built from these can *render* exactly like a brand
+# name while being a different, attacker-owned domain. The skeleton of
+# a label is what it looks like; comparing skeletons to brand names
+# catches the pure-foreign-script homographs that a mixed-script check
+# alone misses.
+_CONFUSABLES = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y",
+    "к": "k", "м": "m", "н": "h", "т": "t", "в": "b", "ѕ": "s", "і": "i",
+    "ј": "j", "ԁ": "d", "г": "r", "п": "n", "α": "a", "β": "b", "ε": "e",
+    "η": "n", "ι": "i", "κ": "k", "μ": "u", "ν": "v", "ο": "o", "ρ": "p",
+    "τ": "t", "χ": "x", "ω": "w", "ᴀ": "a", "ƅ": "b",
+    "ƈ": "c", "ƌ": "d", "ɛ": "e", "ɡ": "g", "ɦ": "h", "ɩ": "i", "Ɩ": "i",
+    "ʅ": "l", "ɱ": "m", "ɳ": "n", "ʘ": "o", "ʈ": "t", "ʊ": "u", "ʋ": "v",
+    "ʏ": "y", "ᴢ": "z",
+})
+
+
+def _skeleton(text: str) -> str:
+    """The Latin skeleton of a label — what it visually impersonates."""
+    return text.translate(_CONFUSABLES)
 
 
 def _scripts(text: str) -> set[str]:
@@ -243,11 +279,24 @@ def _stage_brand(ctx: _UrlContext) -> None:
     # Typosquatters hide behind hyphenated padding (paypa1-secure-login), so
     # compare both the full SLD and each hyphen-separated token.
     candidates = {sld, *sld.split("-")} if sld else set()
-    for brand, official in BRANDS.items():
-        if (brand in host or brand in leet) and registrable != official and not host.endswith("." + official):
+    for brand, officials in BRANDS.items():
+        official = officials[0]
+        is_official = registrable in officials or any(host.endswith("." + o) for o in officials)
+        if (brand in host or brand in leet) and not is_official:
             ctx.add(35, "brand-in-host", f"Domain imitates '{brand}' but is not the official {official}.")
         elif any(c and c != brand and _levenshtein(c, brand) in (1, 2) for c in candidates) and len(brand) >= 4:
             ctx.add(30, "typosquat", f"Domain '{sld}' is a near-miss spelling of '{brand}' (typosquatting).")
+    # Homograph via confusable skeleton: a label that is not the brand
+    # in codepoints but *renders* as the brand (e.g. Cyrillic р, а, у
+    # spelling "paypal"). The mixed-script check misses labels written
+    # entirely in one foreign script, so compare skeletons explicitly.
+    if registrable and sld:
+        skeleton = _skeleton(sld)
+        if skeleton != sld:
+            for brand, officials in BRANDS.items():
+                if skeleton == brand and not (registrable in officials or any(host.endswith("." + o) for o in officials)):
+                    ctx.add(30, "homograph-host", f"Domain '{sld}' is built from look-alike foreign-script characters that render as '{brand}' — a homograph impersonation of {officials[0]}.")
+                    break
 
 
 def _stage_path(ctx: _UrlContext) -> None:
@@ -371,8 +420,8 @@ def impersonated_brand(raw_url: str) -> str | None:
     leet = host.translate(str.maketrans({"0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a"}))
     sld = labels[-2] if len(labels) >= 2 else ""
     candidates = {sld, *sld.split("-")} if sld else set()
-    for brand, official in BRANDS.items():
-        if registrable == official or host.endswith("." + official):
+    for brand, officials in BRANDS.items():
+        if registrable in officials or any(host.endswith("." + o) for o in officials):
             continue
         if brand in host or brand in leet:
             return brand
