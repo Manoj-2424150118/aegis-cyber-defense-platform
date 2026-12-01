@@ -2,17 +2,16 @@
 
 Grows phase by phase; every test names the spec section it pins.
 """
-import io
-import zipfile
-
-from app.modules import enrichment
-from app.modules.domain_checker import evaluate_domain
+from app.modules import enrichment, smart_scan
+from app.modules.domain_checker import evaluate_domain, lookalike_permutations
 from app.modules.email_analyzer import analyze_email
 from app.modules.file_scanner import scan_file
 from app.modules.message_analyzer import analyze_message
+from app.modules.password_lab import assess_password
 from app.modules.secret_scanner import scan_secrets
-from app.modules import smart_scan
+from app.modules.tls_inspector import grade_certificate
 from app.modules.url_analyzer import analyze_url
+from app.modules.web_audit import audit_headers
 
 
 def _codes(result) -> set[str]:
@@ -96,9 +95,6 @@ def test_url_real_brand_domain_not_flagged_as_homograph():
 
 # ── Phase 3: domain lookalikes + TLS notes (spec §5.6/§5.7) ────────
 
-from app.modules.domain_checker import lookalike_permutations
-from app.modules.tls_inspector import grade_certificate
-
 _BASE = {
     "a": ["1.2.3.4"], "aaaa": [], "mx": ["10 mail.example.com"], "ns": ["ns1.example.com"],
     "spf": ["v=spf1 -all"], "dmarc": ["v=DMARC1; p=reject"], "caa": [],
@@ -171,8 +167,6 @@ def test_message_sextortion_and_tax_and_forwarded_playbooks():
 
 # ── Phase 6: password zxcvbn-style reporting (spec §5.2) ────────────
 
-from app.modules.password_lab import assess_password
-
 
 def test_password_strength_score_and_crack_times_present():
     weak = assess_password("password")
@@ -211,8 +205,6 @@ def test_file_html_smuggling_flagged():
 
 
 # ── Phase 8: web-audit CSP strength + HSTS quality (spec §5.8) ─────
-
-from app.modules.web_audit import audit_headers
 
 
 def test_audit_weak_csp_flagged_without_score_change():

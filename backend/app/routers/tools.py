@@ -22,11 +22,11 @@ from app.deps import get_current_user
 from app.models import ScanEvent, ScanHistory, User
 from app.modules import (
     domain_checker,
-    qr_scan,
     email_analyzer,
     file_scanner,
     message_analyzer,
     password_lab,
+    qr_scan,
     redirect_tracer,
     secret_scanner,
     smart_scan,
