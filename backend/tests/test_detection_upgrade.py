@@ -104,9 +104,9 @@ _BASE = {
 
 def test_lookalike_permutations_are_bounded_and_exclude_original():
     perms = lookalike_permutations("paypal.com")
-    assert "paypal.com" not in perms
-    assert "paypa.com" in perms          # deletion
-    assert "paypal.co" in perms          # TLD swap
+    assert all(p != "paypal.com" for p in perms)
+    assert any(p == "paypa.com" for p in perms)    # deletion
+    assert any(p == "paypal.co" for p in perms)    # TLD swap
     assert len(perms) <= 40
 
 
@@ -186,8 +186,17 @@ def test_file_ioc_values_extracted():
     # use a genuinely public-looking IP for realism in the fixture
     payload = payload.replace(b"198.51.100.9", b"45.155.204.9")
     r = scan_file("notes.txt", payload)
-    assert "45.155.204.9:8080" in r["iocs"]["ips"] or any("45.155.204.9" in v for v in r["iocs"]["ips"])
-    assert any("evil.example.com" in e for e in r["iocs"]["emails"])
+    assert any(v == "45.155.204.9:8080" for v in r["iocs"]["ips"])
+    assert any(e == "admin@evil.example.com" for e in r["iocs"]["emails"])
+
+
+def test_file_wallet_ioc_requires_base58_alphabet():
+    valid = "1" + "a" * 30
+    # 'l' is not in the Base58 alphabet, so this must not be a wallet IOC.
+    invalid = "1" + "l" * 30
+    r = scan_file("notes.txt", f"pay {valid} not {invalid}".encode())
+    assert any(w == valid for w in r["iocs"]["wallets"])
+    assert all(w != invalid for w in r["iocs"]["wallets"])
     assert r["external_engines"] == {"yara": "not-configured", "clamav": "not-configured"}
 
 

@@ -144,7 +144,9 @@ _IOC_VALUE_PATTERNS = {
     "urls": re.compile(r"https?://[^\s\"'<>]{4,120}"),
     "ips": re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b"),
     "emails": re.compile(r"\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b"),
-    "wallets": re.compile(r"\b(?:bc1|[13])[a-zA-HJ-NP-Za-km-z]{25,39}\b|\b0x[a-fA-F0-9]{40}\b"),
+    # Base58 alphabet (excludes 0, O, I, l) so lookalike strings with
+    # those characters are not reported as wallet addresses.
+    "wallets": re.compile(r"\b(?:bc1|[13])[1-9A-HJ-NP-Za-km-z]{25,39}\b|\b0x[a-fA-F0-9]{40}\b"),
 }
 
 
