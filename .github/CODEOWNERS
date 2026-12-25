@@ -1,0 +1,8 @@
+# Aegis is maintained by its primary maintainer; all changes are reviewed
+# before merge. Security-sensitive paths are listed explicitly so review
+# requests are never missed.
+* @Manoj-2424150118
+/backend/app/security.py @Manoj-2424150118
+/backend/app/routers/ @Manoj-2424150118
+/.github/workflows/ @Manoj-2424150118
+/SECURITY.md @Manoj-2424150118

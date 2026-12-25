@@ -264,10 +264,12 @@ Static/heuristic analysis is a first line of defence, not a guarantee: novel mal
 - [ ] Passkeys (WebAuthn) login; TOTP 2FA for the vault
 - [ ] Hindi UI localisation for wider adoption in India
 
-## Author
+## Maintainer
 
-**Manoj Kumar Sharma** — Cybersecurity & Software Professional · Jaipur, India
-MCA, Manipal University Jaipur · EC-Council Ethical Hacking Essentials · Google Cybersecurity Professional Certificate
+**Manoj Kumar Sharma** ([@Manoj-2424150118](https://github.com/Manoj-2424150118)) is the primary maintainer of Aegis — Cybersecurity & Software Professional · Jaipur, India. MCA, Manipal University Jaipur · EC-Council Ethical Hacking Essentials · Google Cybersecurity Professional Certificate.
+
+Maintenance practice: every change lands behind CI (backend, frontend and Docker builds) and CodeQL gates; dependency updates are reviewed and merged only when those checks are green; vulnerabilities are triaged privately through GitHub Security Advisories (see [SECURITY.md](SECURITY.md)); bug reports and feature requests are tracked in [Issues](https://github.com/Manoj-2424150118/aegis-cyber-defense-platform/issues), with contributor entry points labelled `good first issue` and `help wanted`. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
 Other work: [Deceptive-Net](https://github.com/Manoj-2424150118/Deceptive-Net-A-Honey-Token-Generative-Framework) (GAN honey-token defence) · [Portfolio](https://manoj-2424150118.github.io)
 
 ## License
