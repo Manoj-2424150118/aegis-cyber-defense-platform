@@ -24,6 +24,7 @@
   --bg-elev-3: #1E2420;
   --line: #262B27;
   --line-strong: #353C37;
+  --line-input: #5F675F;
   --text: #F1F3F0;
   --text-2: #A9B0AA;
   --text-3: #7C847D;
@@ -63,13 +64,14 @@
   --bg-elev-3: #E7E4DB;
   --line: #DCD8CD;
   --line-strong: #C4BFB2;
+  --line-input: #8A8674;
   --text: #12140F;
   --text-2: #4B5149;
   --text-3: #5F665C;
   --accent: #0E7A57;
   --accent-hover: #0B6548;
   --accent-ink: #FFFFFF;
-  --highlight: #8A6D2F;
+  --highlight: #7C6028;
   --good: #157A57;
   --warn: #96600A;
   --danger: #C4342A;
@@ -130,6 +132,7 @@ strong { font-weight: 600; }
   text-wrap: balance;
 }
 .section-sub { color: var(--text-2); margin: 0 0 32px; max-width: 68ch; font-size: 1rem; }
+.meta-line { margin: -16px 0 24px; }
 .meta { color: var(--text-2); font-size: 0.8125rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; }
 .hint { color: var(--text-2); font-size: 0.9375rem; margin: 8px 0 16px; }
 
@@ -169,6 +172,7 @@ button.linklike:not(:disabled):hover { background: none; color: var(--accent-hov
   transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
 .btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn-sm { min-height: 40px; padding: 0 16px; }
 .btn.primary:hover { background: var(--accent-hover); color: var(--accent-ink); }
 .btn.ghost { border-color: var(--line-strong); color: var(--text); background: transparent; }
 .btn.ghost:hover { background: var(--bg-elev-2); color: var(--text); }
@@ -241,13 +245,6 @@ button.linklike:not(:disabled):hover { background: none; color: var(--accent-hov
   .nav .live-pill { display: none; }
 }
 @media (max-width: 480px) { .nav .btn.primary { display: none; } .seg .seg-label { display: none; } .seg button { padding: 0 8px; } }
-@media (max-width: 640px) {
-  .command-bar { flex-wrap: wrap; }
-  .command-bar textarea { flex: 1; min-height: 54px; }
-  .command-bar .kbd { display: none; }
-  .command-bar button[type="submit"] { margin-left: auto; }
-  .panel-title { flex-basis: 100%; }
-}
 @media (max-width: 400px) { .nav .btn.ghost { display: none; } }
 
 /* ---------- Hero ---------- */
@@ -268,7 +265,7 @@ button.linklike:not(:disabled):hover { background: none; color: var(--accent-hov
 .hero .sub { color: var(--text-2); font-size: 1.125rem; line-height: 1.6; margin: 0 0 32px; max-width: 34rem; }
 .command-bar {
   display: flex; gap: 8px; align-items: flex-start;
-  background: var(--bg-elev-1); border: 1px solid var(--line-strong);
+  background: var(--bg-elev-1); border: 1px solid var(--line-input);
   border-radius: var(--r-lg); padding: 8px; box-shadow: var(--shadow-card);
   transition: border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
 }
@@ -315,6 +312,17 @@ button.linklike:not(:disabled):hover { background: none; color: var(--accent-hov
 .panel-note { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 0.8125rem; display: flex; gap: 8px; align-items: flex-start; }
 .panel-note svg { flex: none; margin-top: 2px; color: var(--accent); }
 
+/* Mobile command bar — placed after the hero/panel base rules so
+   the cascade actually applies (it previously sat in the nav section,
+   before the base rules it was meant to override). */
+@media (max-width: 640px) {
+  .command-bar { flex-wrap: wrap; }
+  .command-bar textarea { flex: 1; min-height: 78px; padding: 12px 4px; }
+  .command-bar .kbd { display: none; }
+  .command-bar button[type="submit"] { margin-left: auto; }
+  .panel-title { flex-basis: 100%; }
+}
+
 /* ---------- Coverage cards ---------- */
 .cover-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
 @media (min-width: 640px) { .cover-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -354,6 +362,7 @@ section[id], .card[id] { scroll-margin-top: 136px; }
   transition: color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
 }
 .tool-nav a:hover { color: var(--text); border-color: var(--line-strong); background: var(--bg-elev-2); }
+.tool-nav a.active { color: var(--text); border-color: var(--accent); background: var(--bg-elev-2); }
 .tool-filter { display: flex; align-items: center; gap: 16px; margin: 8px 0 24px; }
 .tool-filter .field { flex: 0 1 420px; }
 .filter-count { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--text-3); white-space: nowrap; }
@@ -379,12 +388,13 @@ section[id], .card[id] { scroll-margin-top: 136px; }
 
 /* ---------- Forms ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.field.spaced { margin-bottom: 12px; }
 .field > span, .field-label {
   font-size: 0.8125rem; font-weight: 600; color: var(--text-2); letter-spacing: 0.01em;
 }
 .field .field-help { font-size: 0.8125rem; color: var(--text-3); font-weight: 400; }
 input, textarea, select {
-  background: var(--bg); border: 1px solid var(--line-strong); color: var(--text);
+  background: var(--bg); border: 1px solid var(--line-input); color: var(--text);
   border-radius: var(--r-md); padding: 0 14px; min-height: 44px;
   font: inherit; font-size: 0.9375rem; width: 100%;
   transition: border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
@@ -408,6 +418,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 }
 .pw-toggle:not(:disabled):hover { background: var(--bg-elev-2); color: var(--text); }
 .drop {
+  position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); padding: 28px 20px;
   cursor: pointer; color: var(--text-2); font-weight: 500; text-align: center;
@@ -415,7 +426,10 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 }
 .drop:hover, .drop.dragging { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .drop svg { color: var(--text-3); }
-.drop input { display: none; }
+/* The file input stays focusable (visually hidden, not display:none)
+   so keyboard users can tab to the dropzone and open the picker. */
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.drop:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .drop .drop-meta { font-size: 0.8125rem; color: var(--text-3); font-weight: 400; }
 .file-chip {
   display: flex; align-items: center; gap: 10px; margin-top: 12px;
@@ -512,6 +526,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--
 .t-step-main { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
 .t-step-num { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-3); }
 .t-step-label { font-weight: 600; font-size: 0.9375rem; }
+.t-step-label.working { color: var(--text-2); font-weight: 500; }
 .t-score { margin-left: auto; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; color: var(--warn); }
 .t-finding { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; font-size: 0.875rem; color: var(--text-2); }
 .t-finding .sev-dot { margin-top: 6px; }
@@ -613,6 +628,10 @@ footer { margin-top: 96px; border-top: 1px solid var(--line); }
   .hero-panel::after { animation: none; transform: scaleX(1); }
   .reveal { opacity: 1; transform: none; }
   .spinner { animation: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --text-3: #98A199; --line: #353C37; --line-strong: #4A524C; }
+  :root[data-theme="light"] { --text-3: #4B5149; --line: #C4BFB2; --line-strong: #8A8674; }
 }
 @media (forced-colors: active) {
   .card, .hero-panel, .timeline, .trend-card, .trend-stat, .cover-card, .step-card, .faq-item, .privacy-item { border: 1px solid CanvasText; }
